@@ -22,7 +22,7 @@ slam_toolbox:
     min_laser_range: 0.12
     max_laser_range: 5.0
     minimum_time_interval: 0.1
-    transform_timeout: 3.0
+    transform_timeout: 0.2
     tf_buffer_duration: 60.0
     stack_size_to_use: 40000000
     enable_interactive_mode: true
