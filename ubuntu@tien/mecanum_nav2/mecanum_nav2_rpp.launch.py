@@ -12,7 +12,7 @@ def _lifecycle_step(node_name: str, expected_state: str, transition: str) -> lis
 
 
 def generate_launch_description():
-    map_yaml = "/home/ubuntu/maps/phong_ngu.yaml"
+    map_yaml = "/home/ubuntu/maps/phong_ngu1.yaml"
     amcl_params = "/home/ubuntu/mecanum_nav2/map_amcl_params.yaml"
     rpp_params = "/home/ubuntu/mecanum_nav2/rpp_params.yaml"
     planner_params = "/home/ubuntu/mecanum_nav2/nav2_planner_params.yaml"
@@ -25,7 +25,6 @@ def generate_launch_description():
         output="screen",
         parameters=[{"use_sim_time": False, "yaml_filename": map_yaml}],
     )
-
     amcl = Node(
         package="nav2_amcl",
         executable="amcl",
@@ -33,7 +32,6 @@ def generate_launch_description():
         output="screen",
         parameters=[amcl_params],
     )
-
     planner_server = Node(
         package="nav2_planner",
         executable="planner_server",
@@ -41,7 +39,6 @@ def generate_launch_description():
         output="screen",
         parameters=[planner_params],
     )
-
     controller_server = Node(
         package="nav2_controller",
         executable="controller_server",
@@ -49,38 +46,24 @@ def generate_launch_description():
         output="screen",
         parameters=[rpp_params],
     )
-
     bt_navigator = Node(
         package="nav2_bt_navigator",
         executable="bt_navigator",
         name="bt_navigator",
         output="screen",
-        parameters=[
-            {
-                "use_sim_time": False,
-                "default_nav_to_pose_bt_xml": default_bt_xml,
-            }
-        ],
+        parameters=[rpp_params, {"default_nav_to_pose_bt_xml": default_bt_xml}],
     )
 
-    steps = [
-        TimerAction(period=2.0, actions=[ExecuteProcess(cmd=_lifecycle_step("map_server", "unconfigured", "configure"), output="screen")]),
-        TimerAction(period=2.5, actions=[ExecuteProcess(cmd=_lifecycle_step("map_server", "inactive", "activate"), output="screen")]),
-        TimerAction(period=3.0, actions=[ExecuteProcess(cmd=_lifecycle_step("amcl", "unconfigured", "configure"), output="screen")]),
-        TimerAction(period=3.5, actions=[ExecuteProcess(cmd=_lifecycle_step("amcl", "inactive", "activate"), output="screen")]),
-        TimerAction(period=4.0, actions=[ExecuteProcess(cmd=_lifecycle_step("planner_server", "unconfigured", "configure"), output="screen")]),
-        TimerAction(period=4.5, actions=[ExecuteProcess(cmd=_lifecycle_step("planner_server", "inactive", "activate"), output="screen")]),
-        TimerAction(period=5.0, actions=[ExecuteProcess(cmd=_lifecycle_step("controller_server", "unconfigured", "configure"), output="screen")]),
-        TimerAction(period=5.5, actions=[ExecuteProcess(cmd=_lifecycle_step("controller_server", "inactive", "activate"), output="screen")]),
-        TimerAction(period=6.0, actions=[ExecuteProcess(cmd=_lifecycle_step("bt_navigator", "unconfigured", "configure"), output="screen")]),
-        TimerAction(period=6.5, actions=[ExecuteProcess(cmd=_lifecycle_step("bt_navigator", "inactive", "activate"), output="screen")]),
+    nodes = [
+        ("map_server", 2.0),
+        ("amcl", 3.0),
+        ("planner_server", 4.0),
+        ("controller_server", 5.0),
+        ("bt_navigator", 6.0),
     ]
+    steps = []
+    for name, t in nodes:
+        steps.append(TimerAction(period=t, actions=[ExecuteProcess(cmd=_lifecycle_step(name, "unconfigured", "configure"), output="screen")]))
+        steps.append(TimerAction(period=t + 0.5, actions=[ExecuteProcess(cmd=_lifecycle_step(name, "inactive", "activate"), output="screen")]))
 
-    return LaunchDescription([
-        map_server,
-        amcl,
-        planner_server,
-        controller_server,
-        bt_navigator,
-        *steps,
-    ])
+    return LaunchDescription([map_server, amcl, planner_server, controller_server, bt_navigator, *steps])
